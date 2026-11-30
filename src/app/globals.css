@@ -3,21 +3,39 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #fff8f0;
+  --foreground: #334155;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Nunito Variable", "Nunito", sans-serif;
+}
+
+.home-page {
+  background-color: #fff4e3;
+  background-image:
+    radial-gradient(
+      ellipse at 8% 12%,
+      rgb(255 212 155 / 0.52),
+      transparent 30%
+    ),
+    radial-gradient(
+      ellipse at 92% 9%,
+      rgb(255 199 112 / 0.48),
+      transparent 25%
+    ),
+    radial-gradient(
+      ellipse at 76% 96%,
+      rgb(255 232 203 / 0.78),
+      transparent 34%
+    ),
+    linear-gradient(135deg, #fff8f0 0%, #fff2df 56%, #fff8f0 100%);
+}
+
+.home-hero {
+  background: transparent;
 }
 
 @layer utilities {
