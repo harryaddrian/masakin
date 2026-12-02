@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getMidtransConfig } from "@/lib/midtrans/config";
 
 export const runtime = "nodejs";
 
@@ -18,11 +19,14 @@ function invalidNotification(status = 400) {
 }
 
 export async function POST(request: NextRequest) {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY;
-  if (!serverKey) {
-    console.error("MIDTRANS_SERVER_KEY is not configured.");
+  const midtransConfig = getMidtransConfig();
+  if (!midtransConfig.ok) {
+    console.error(
+      "Midtrans configuration is invalid for notifications:",
+      midtransConfig.reason,
+    );
     return NextResponse.json(
-      { error: "Payment notifications are not configured." },
+      { error: "Notifikasi pembayaran belum dikonfigurasi." },
       { status: 500 },
     );
   }
@@ -56,7 +60,9 @@ export async function POST(request: NextRequest) {
   const signedStatusCode = String(statusCode);
   const signedGrossAmount = String(grossAmount);
   const expectedSignature = createHash("sha512")
-    .update(`${orderId}${signedStatusCode}${signedGrossAmount}${serverKey}`)
+    .update(
+      `${orderId}${signedStatusCode}${signedGrossAmount}${midtransConfig.serverKey}`,
+    )
     .digest();
   const receivedSignature = Buffer.from(signature, "hex");
   if (

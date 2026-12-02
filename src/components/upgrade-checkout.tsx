@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 type UpgradeCheckoutProps = {
   clientKey: string;
+  isProduction: boolean;
   isPremium: boolean;
   premiumUntil: string | null;
   paymentState: string | null;
@@ -30,6 +31,7 @@ function isPaymentStartResult(
 
 export default function UpgradeCheckout({
   clientKey,
+  isProduction,
   isPremium,
   premiumUntil,
   paymentState,
@@ -210,7 +212,7 @@ export default function UpgradeCheckout({
     >
       {clientKey && (
         <Script
-          src="https://app.sandbox.midtrans.com/snap/snap.js"
+          src={`https://app${isProduction ? "" : ".sandbox"}.midtrans.com/snap/snap.js`}
           data-client-key={clientKey}
           strategy="afterInteractive"
           onReady={() => setIsSnapReady(true)}

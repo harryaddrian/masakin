@@ -204,6 +204,11 @@ export default function FreeResultsPage() {
           </Link>
           <Link
             href="/#generator"
+            replace
+            onClick={() => {
+              window.sessionStorage.removeItem(FREE_RESULTS_KEY);
+              window.sessionStorage.removeItem(PENDING_RECIPE_REQUEST_KEY);
+            }}
             className="rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-clay transition hover:bg-orange-50"
           >
             Resep baru

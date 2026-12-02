@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Snap } from "midtrans-client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getMidtransConfig } from "@/lib/midtrans/config";
 
 export const runtime = "nodejs";
 
@@ -35,13 +36,13 @@ function getMidtransErrorMessage(error: unknown) {
       : null;
 
   if (statusCode === 401 || statusCode === 403) {
-    return "Midtrans menolak kredensial. Pastikan MIDTRANS_SERVER_KEY berasal dari Sandbox.";
+    return "Midtrans menolak kredensial. Pastikan server key dan client key sesuai dengan mode Midtrans.";
   }
   if (statusCode === 400 && statusMessage) {
     return `Midtrans menolak data transaksi: ${statusMessage}`;
   }
   if (statusCode !== null && statusCode >= 500) {
-    return "Layanan Midtrans Sandbox sedang bermasalah. Coba lagi beberapa saat.";
+    return "Layanan Midtrans sedang bermasalah. Coba lagi beberapa saat.";
   }
 
   return statusMessage;
@@ -83,19 +84,18 @@ function isMidtransOrderNotFound(error: unknown) {
 }
 
 export async function POST(request: NextRequest) {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY;
-  const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+  const midtransConfig = getMidtransConfig();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
 
-  if (!serverKey || !clientKey) {
-    console.error("Midtrans Sandbox credentials are not configured.");
-    return paymentError("Pembayaran belum dikonfigurasi.", 500);
-  }
-  if (!serverKey.startsWith("SB-Mid-server-")) {
-    return paymentError(
-      "MIDTRANS_SERVER_KEY harus berasal dari lingkungan Sandbox.",
-      500,
-    );
+  if (!midtransConfig.ok) {
+    console.error("Midtrans configuration is invalid:", midtransConfig.reason);
+    const message =
+      midtransConfig.reason === "key_mode_mismatch"
+        ? "Mode Midtrans tidak cocok dengan server key dan client key. Periksa MIDTRANS_IS_PRODUCTION serta kedua key di Vercel."
+        : midtransConfig.reason === "invalid_mode"
+          ? "MIDTRANS_IS_PRODUCTION harus diisi true atau false."
+          : "Pembayaran belum dikonfigurasi.";
+    return paymentError(message, 500);
   }
 
   let baseUrl: URL;
@@ -127,9 +127,9 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminClient();
   const snap = new Snap({
-    isProduction: false,
-    serverKey,
-    clientKey,
+    isProduction: midtransConfig.isProduction,
+    serverKey: midtransConfig.serverKey,
+    clientKey: midtransConfig.clientKey,
   });
   const { data: pendingTransaction, error: pendingError } = await admin
     .from("transactions")

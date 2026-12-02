@@ -120,6 +120,7 @@ export default async function Home({
               tier={user ? (isPremium ? "premium" : "free") : null}
               premiumUntil={premiumUntil}
               clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ""}
+              isProduction={process.env.MIDTRANS_IS_PRODUCTION === "true"}
               openUpgrade={
                 searchParams.upgrade === "1" ||
                 searchParams.payment === "finish" ||

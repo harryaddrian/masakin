@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Snap } from "midtrans-client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getMidtransConfig } from "@/lib/midtrans/config";
 
 export const runtime = "nodejs";
 
@@ -45,9 +46,12 @@ export async function GET(request: NextRequest) {
 
   let transactionStatus = transaction.status;
   if (transaction.status === "pending" || transaction.status === "challenge") {
-    const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (!serverKey) {
-      console.error("MIDTRANS_SERVER_KEY is not configured for status reconciliation.");
+    const midtransConfig = getMidtransConfig();
+    if (!midtransConfig.ok) {
+      console.error(
+        "Midtrans configuration is invalid for status reconciliation:",
+        midtransConfig.reason,
+      );
       return NextResponse.json(
         { error: "Verifikasi pembayaran belum dikonfigurasi." },
         { status: 500 },
@@ -56,9 +60,9 @@ export async function GET(request: NextRequest) {
 
     try {
       const snap = new Snap({
-        isProduction: false,
-        serverKey,
-        clientKey: process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? "",
+        isProduction: midtransConfig.isProduction,
+        serverKey: midtransConfig.serverKey,
+        clientKey: midtransConfig.clientKey,
       });
       const midtransStatus = await snap.transaction.status(orderId);
       const verifiedAmount = Number(midtransStatus.gross_amount);
