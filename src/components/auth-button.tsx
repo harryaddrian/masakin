@@ -15,6 +15,7 @@ type AuthButtonProps = {
   premiumUntil: string | null;
   clientKey: string;
   isProduction: boolean;
+  isPremiumSalesOpen: boolean;
   openUpgrade: boolean;
   upgradeAfterSignIn: boolean;
   paymentState: string | null;
@@ -28,6 +29,7 @@ export default function AuthButton({
   premiumUntil,
   clientKey,
   isProduction,
+  isPremiumSalesOpen,
   openUpgrade,
   upgradeAfterSignIn,
   paymentState,
@@ -208,6 +210,7 @@ export default function AuthButton({
             <UpgradeCheckout
               clientKey={clientKey}
               isProduction={isProduction}
+              isPremiumSalesOpen={isPremiumSalesOpen}
               isPremium={tier === "premium"}
               premiumUntil={premiumUntil}
               paymentState={paymentState}

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 type UpgradeCheckoutProps = {
   clientKey: string;
   isProduction: boolean;
+  isPremiumSalesOpen: boolean;
   isPremium: boolean;
   premiumUntil: string | null;
   paymentState: string | null;
@@ -32,6 +33,7 @@ function isPaymentStartResult(
 export default function UpgradeCheckout({
   clientKey,
   isProduction,
+  isPremiumSalesOpen,
   isPremium,
   premiumUntil,
   paymentState,
@@ -210,7 +212,7 @@ export default function UpgradeCheckout({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {clientKey && (
+      {isPremiumSalesOpen && clientKey && (
         <Script
           src={`https://app${isProduction ? "" : ".sandbox"}.midtrans.com/snap/snap.js`}
           data-client-key={clientKey}
@@ -313,6 +315,13 @@ export default function UpgradeCheckout({
           >
             Tutup
           </button>
+        ) : !isPremiumSalesOpen ? (
+          <div
+            role="status"
+            className="w-full rounded-2xl border-2 border-orange-200 bg-orange-50 px-6 py-4 text-center font-extrabold text-orange-900 shadow-clay"
+          >
+            Maaf, saat ini proses Premium sedang tutup.
+          </div>
         ) : (
           <button
             type="button"
@@ -329,8 +338,9 @@ export default function UpgradeCheckout({
         )}
 
         <p className="mt-4 text-center text-xs leading-5 text-slate-500">
-          Pembayaran aman melalui Midtrans. Premium aktif setelah pembayaran
-          terverifikasi dan tidak diperpanjang otomatis.
+          {isPremiumSalesOpen
+            ? "Pembayaran aman melalui Midtrans. Premium aktif setelah pembayaran terverifikasi dan tidak diperpanjang otomatis."
+            : "Silakan kembali lagi nanti saat proses Premium sudah dibuka."}
         </p>
       </section>
     </div>

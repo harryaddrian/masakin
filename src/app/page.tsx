@@ -42,11 +42,17 @@ export default async function Home({
   const searchParams = await searchParamsPromise;
   const supabase = await createClient();
   const {
-    data: { user },
+    data,
     error,
   } = await supabase.auth.getUser();
+  const user =
+    error?.code === "refresh_token_already_used" ? null : data.user;
 
-  if (error && error.name !== "AuthSessionMissingError") {
+  if (error?.code === "refresh_token_already_used") {
+    console.warn(
+      "Supabase session refresh token was already used; treating the user as signed out.",
+    );
+  } else if (error && error.name !== "AuthSessionMissingError") {
     throw new Error(`Unable to load the current user: ${error.message}`);
   }
 
@@ -121,6 +127,7 @@ export default async function Home({
               premiumUntil={premiumUntil}
               clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ""}
               isProduction={process.env.MIDTRANS_IS_PRODUCTION === "true"}
+              isPremiumSalesOpen={process.env.PREMIUM_SALES_OPEN === "true"}
               openUpgrade={
                 searchParams.upgrade === "1" ||
                 searchParams.payment === "finish" ||

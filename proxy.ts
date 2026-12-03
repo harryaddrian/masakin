@@ -25,7 +25,23 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const { error } = await supabase.auth.getUser();
+  if (error?.code === "refresh_token_already_used") {
+    const authCookieNames = request.cookies
+      .getAll()
+      .map(({ name }) => name)
+      .filter((name) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+
+    for (const name of authCookieNames) {
+      request.cookies.delete(name);
+    }
+
+    response = NextResponse.next({ request });
+    for (const name of authCookieNames) {
+      response.cookies.delete(name);
+    }
+  }
+
   return response;
 }
 

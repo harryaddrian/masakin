@@ -84,6 +84,10 @@ function isMidtransOrderNotFound(error: unknown) {
 }
 
 export async function POST(request: NextRequest) {
+  if (process.env.PREMIUM_SALES_OPEN !== "true") {
+    return paymentError("Proses Premium sedang tutup.", 503);
+  }
+
   const midtransConfig = getMidtransConfig();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
 
