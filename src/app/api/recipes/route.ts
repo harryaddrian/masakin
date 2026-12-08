@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
@@ -83,6 +83,13 @@ function isTransientGeminiError(error: unknown): error is ApiError {
 }
 
 export async function POST(request: NextRequest) {
+  const requestId = randomUUID();
+  const requestStartedAt = performance.now();
+  let authMs = 0;
+  let profileMs = 0;
+  let geminiMs = 0;
+  let persistenceMs = 0;
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.error("GEMINI_API_KEY is not configured.");
@@ -139,11 +146,13 @@ export async function POST(request: NextRequest) {
     cuisine: typeof body.cuisine === "string" ? body.cuisine.slice(0, 40) : "",
   };
 
+  const authStartedAt = performance.now();
   const supabase = await createClient();
   const {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
+  authMs = performance.now() - authStartedAt;
 
   if (authError && authError.name !== "AuthSessionMissingError") {
     console.error("Unable to validate Supabase session:", authError.message);
@@ -157,11 +166,13 @@ export async function POST(request: NextRequest) {
   const cookieStore = await cookies();
 
   if (user) {
+    const profileStartedAt = performance.now();
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("tier, premium_until")
       .eq("id", user.id)
       .single();
+    profileMs = performance.now() - profileStartedAt;
 
     if (profileError) {
       console.error("Unable to load user tier:", profileError.message);
@@ -257,6 +268,7 @@ export async function POST(request: NextRequest) {
     "Estimasi kalori dan makro adalah untuk seluruh resep; gunakan angka non-negatif.",
   ].join("\n");
 
+  const geminiStartedAt = performance.now();
   try {
     const genAI = new GoogleGenAI({ apiKey });
     let result: Awaited<ReturnType<typeof genAI.models.generateContent>> | undefined;
@@ -310,6 +322,7 @@ export async function POST(request: NextRequest) {
       throw new Error("Gemini did not return a response after retries.");
     }
 
+    geminiMs = performance.now() - geminiStartedAt;
     const responseText = result.text;
     if (!responseText) {
       console.error("Gemini returned an empty recipe response.");
@@ -335,6 +348,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const persistenceStartedAt = performance.now();
     if (user && !isPremium) {
       const { data: generationCount, error: quotaError } = await supabase.rpc(
         "consume_free_generation",
@@ -364,6 +378,7 @@ export async function POST(request: NextRequest) {
 
       savedRecipeId = savedRecipes.id;
     }
+    persistenceMs = performance.now() - persistenceStartedAt;
 
     const response = NextResponse.json({
       recipes: parsed,
@@ -390,8 +405,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const totalMs = performance.now() - requestStartedAt;
+    const timings = {
+      requestId,
+      tier: isPremium ? "premium" : "free",
+      authMs: Math.round(authMs),
+      profileMs: Math.round(profileMs),
+      geminiMs: Math.round(geminiMs),
+      persistenceMs: Math.round(persistenceMs),
+      totalMs: Math.round(totalMs),
+      outcome: "success",
+    };
+    console.info("recipe_generation_timing", timings);
+    response.headers.set(
+      "Server-Timing",
+      `auth;dur=${timings.authMs}, profile;dur=${timings.profileMs}, gemini;dur=${timings.geminiMs}, persistence;dur=${timings.persistenceMs}, total;dur=${timings.totalMs}`,
+    );
+    response.headers.set("X-Request-ID", requestId);
+
     return response;
   } catch (error) {
+    geminiMs = geminiMs || performance.now() - geminiStartedAt;
+    console.info("recipe_generation_timing", {
+      requestId,
+      authMs: Math.round(authMs),
+      profileMs: Math.round(profileMs),
+      geminiMs: Math.round(geminiMs),
+      persistenceMs: Math.round(persistenceMs),
+      totalMs: Math.round(performance.now() - requestStartedAt),
+      outcome: "error",
+    });
+
     if (error instanceof ApiError) {
       console.error("Gemini API request failed:", {
         status: error.status,
