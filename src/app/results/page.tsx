@@ -16,6 +16,12 @@ import {
 import { isRecipeArray } from "@/lib/recipes/validation";
 
 const ANONYMOUS_USAGE_KEY = "masakin:anonymous-generations";
+const kitchenScenes = [
+  { emoji: "🥕", title: "Siapkan talenan", detail: "Bahan-bahan mulai berkumpul..." },
+  { emoji: "🧂", title: "Pilih bumbu favorit", detail: "Sedikit bumbu, banyak kemungkinan." },
+  { emoji: "🍳", title: "Aduk ide resep", detail: "Kreasi lezat sedang dibayangkan." },
+  { emoji: "🍽️", title: "Siap disajikan", detail: "Sebentar lagi, ide masakanmu muncul." },
+];
 
 export default function FreeResultsPage() {
   const router = useRouter();
@@ -25,6 +31,17 @@ export default function FreeResultsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const [kitchenSceneIndex, setKitchenSceneIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isGenerating) return;
+
+    const intervalId = window.setInterval(() => {
+      setKitchenSceneIndex((index) => (index + 1) % kitchenScenes.length);
+    }, 3200);
+
+    return () => window.clearInterval(intervalId);
+  }, [isGenerating]);
 
   useEffect(() => {
     if (hasStartedGeneration.current) return;
@@ -233,15 +250,22 @@ export default function FreeResultsPage() {
               className="mt-8 rounded-[2rem] bg-[#fff9f0] p-8 text-center shadow-clay-card"
             >
               <div className="mx-auto grid size-24 place-items-center rounded-[2rem] bg-orange-100 shadow-clay">
-                <span className="animate-bounce text-5xl" aria-hidden="true">
-                  🍲
+                <span
+                  key={kitchenSceneIndex}
+                  className="animate-bounce text-5xl"
+                  aria-hidden="true"
+                >
+                  {kitchenScenes[kitchenSceneIndex].emoji}
                 </span>
               </div>
               <h2 className="mt-6 text-xl font-extrabold text-slate-800">
-                Sedang membuat resep...
+                {kitchenScenes[kitchenSceneIndex].title}
               </h2>
               <p className="mt-2 text-sm text-slate-500">
-                Mencari dua ide lezat dari bahan yang kamu punya.
+                {kitchenScenes[kitchenSceneIndex].detail}
+              </p>
+              <p className="mt-3 text-xs text-slate-400">
+                Animasi suasana dapur—bukan indikator progres sebenarnya.
               </p>
               <div className="mx-auto mt-7 max-w-md space-y-3" aria-hidden="true">
                 <div className="h-4 animate-pulse rounded-full bg-orange-100 shadow-clay" />
